@@ -1,64 +1,97 @@
-# Blogging Platform - Phase 3
+# AgileDevOps — Blogging Platform
 
-A highly optimized Spring Boot application featuring Spring Data JPA integration, advanced query handling, transaction management, and caching.
+A Spring Boot REST and GraphQL blogging platform API built across two Agile sprints, demonstrating iterative delivery, CI/CD, JWT security, and Spring Data JPA optimisation.
 
-## Technical Stack
-- **Framework**: Spring Boot 3.2.4 (Spring Data JPA, Spring Cache, Validation, AOP)
-- **Language**: Java 21
-- **Database**: PostgreSQL
-- **Documentation**: Springdoc OpenAPI (Swagger UI)
-- **API**: REST & GraphQL
+## Tech Stack
 
-## New Phase 3 Features
-- **Spring Data JPA Integration**: Simplified database access using repository abstraction.
-- **Advanced Querying**:
-    - Derived queries (e.g., `findByAuthorUsername`)
-    - Custom JPQL for popular post retrieval.
-    - Native SQL queries for complex join operations.
-- **Pagination & Sorting**: Robust support for navigating large datasets in posts, comments, and reviews.
-- **Transaction Management**: Guaranteed data consistency using `@Transactional` with appropriate propagation and rollback rules.
-- **Spring Cache**: Significant read performance improvement using `@Cacheable` and `@CacheEvict` for frequently accessed data (posts, users, popular posts).
-- **Performance Optimization**: Replaced manual sorting (QuickSort) with database-level sorting for better scalability.
+| Layer | Technology |
+|---|---|
+| Framework | Spring Boot 3.2.4 |
+| Language | Java 17 |
+| Database | PostgreSQL |
+| Security | Spring Security + JWT (JJWT 0.11.5) |
+| API | REST (Swagger UI) + GraphQL (GraphiQL) |
+| Testing | JUnit 5 + Mockito |
+| CI/CD | GitHub Actions |
+| Monitoring | Spring Boot Actuator |
 
-## Setup Instructions
+## Features
 
-### 1. Database Configuration
-Ensure PostgreSQL is running on `localhost:5432`.
-The application expects a database named `Blogweb`.
+- **User management** — registration, CRUD, unique email/username validation
+- **Post management** — CRUD, keyword search, pagination and sorting
+- **Popular posts** — cached with `@Cacheable` / `@CacheEvict`
+- **Comments & Reviews** — paginated per post
+- **GraphQL API** — query exactly the fields you need
+- **JWT Authentication** — stateless auth with token blacklist on logout
+- **Security logging** — AOP aspect logs all auth events
+- **Health endpoint** — `GET /actuator/health`
 
-Create your own profile-specific configuration file (e.g., `src/main/resources/application-dev.yml`) using the template below:
+## Project Structure
+
+```
+src/
+├── main/java/com/blog/
+│   ├── config/          # Security, cache, OpenAPI, JWT filter
+│   ├── controller/      # REST and GraphQL controllers
+│   ├── dto/             # Request/response data transfer objects
+│   ├── model/           # JPA entities (User, Post, Comment, Tag, Review)
+│   ├── repository/      # Spring Data JPA repositories
+│   ├── service/         # Business logic interfaces and implementations
+│   ├── util/            # JwtUtils
+│   └── validation/      # Custom constraint annotations
+└── test/java/com/blog/
+    └── service/impl/    # Unit tests (18 tests)
+docs/
+├── sprint0-planning.md      # Product vision, backlog, DoD, sprint plans
+├── sprint1-review.md        # Sprint 1 delivered items and demo
+├── sprint1-retrospective.md # Sprint 1 process improvements
+├── sprint2-review.md        # Sprint 2 delivered items and demo
+└── sprint2-retrospective.md # Final retrospective and lessons learned
+```
+
+## Setup
+
+### Prerequisites
+- Java 17
+- Maven 3.9+
+- PostgreSQL running on `localhost:5432` with a database named `Blogweb`
+
+### Configuration
+Create `src/main/resources/application-dev.yml` (git-ignored):
 ```yaml
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/Blogweb
-    username: <YOUR_DB_USERNAME>
-    password: <YOUR_DB_PASSWORD>
-    driver-class-name: org.postgresql.Driver
+    username: YOUR_DB_USERNAME
+    password: YOUR_DB_PASSWORD
 ```
 
-> **Note:** The `application-dev.yml`, `application-test.yml`, and `application-prod.yml` files are excluded from version control via `.gitignore` to protect sensitive credentials.
-
-### 2. Running the Application
-Use Maven to run the application:
+### Run
 ```bash
 mvn spring-boot:run
 ```
 
-### 3. API Documentation
-- **Swagger UI**: [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
-- **GraphiQL**: [http://localhost:8080/graphiql](http://localhost:8080/graphiql)
+### Test
+```bash
+mvn test
+```
 
-## Testing New Features
+## API Endpoints
 
-### Pagination & Sorting
-`GET /api/posts?page=0&size=5&sort=createdAt,desc`
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/users` | Register a new user |
+| POST | `/api/auth/login` | Login and receive JWT |
+| GET | `/api/posts?page=0&size=10&sort=createdAt,desc` | Paginated posts |
+| GET | `/api/posts/search?keyword=spring` | Keyword search |
+| GET | `/api/posts/popular?limit=5` | Top posts (cached) |
+| POST | `/api/comments` | Add a comment |
+| GET | `/api/posts/{id}/comments` | Paginated comments |
+| GET | `/actuator/health` | Application health status |
 
-### Popular Posts (Cached)
-`GET /api/posts/popular?limit=5`
+**Swagger UI:** `http://localhost:8080/swagger-ui.html`  
+**GraphiQL:** `http://localhost:8080/graphiql`
 
-### Author's Posts
-`GET /api/posts/author/{username}`
+## CI/CD
 
-### Paginated Comments
-`GET /api/posts/{postId}/comments?page=0&size=10`
-
+GitHub Actions runs `mvn test` on every push and pull request to `main`. Test reports are uploaded as artifacts on each run.
